@@ -106,6 +106,15 @@ export default function HomePage() {
   const [wallets, setWallets] = useState<WalletItem[]>([]);
   const [debts, setDebts] = useState<DebtItem[]>([]);
 
+  // Auth states (Email & Password)
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
   // Form states
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
   const [txCategory, setTxCategory] = useState(EXPENSE_CATEGORIES[0]);
@@ -202,6 +211,47 @@ export default function HomePage() {
       provider: 'google',
       options: { redirectTo: window.location.origin },
     });
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    setAuthLoading(true);
+
+    try {
+      if (authMode === 'register') {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+          options: {
+            data: {
+              full_name: authName.trim() || authEmail.split('@')[0],
+            },
+          },
+        });
+        if (error) {
+          setAuthError(error.message);
+        } else if (data.session) {
+          setUser(data.session.user);
+        } else {
+          setAuthMessage('Pendaftaran berhasil! Silakan cek email untuk verifikasi, lalu masuk.');
+          setAuthMode('login');
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password: authPassword,
+        });
+        if (error) {
+          setAuthError('Email atau password salah. Pastikan akun sudah terdaftar.');
+        } else if (data.session?.user) {
+          setUser(data.session.user);
+        }
+      }
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
   const signOut = async () => {
@@ -453,19 +503,131 @@ export default function HomePage() {
   if (!user) {
     return (
       <main className="min-h-screen flex items-center justify-center p-5 bg-gradient-to-br from-slate-900 via-teal-800 to-cyan-600">
-        <div className="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-8 shadow-2xl text-center">
-          <img
-            src="/logo.jpeg"
-            alt="FinFlow Pro Logo"
-            className="w-16 h-16 mx-auto mb-4 rounded-2xl object-cover shadow-lg"
-          />
-          <h1 className="text-2xl font-extrabold text-slate-900">FinFlow Pro</h1>
-          <p className="text-sm text-slate-500 mt-2 mb-6">
-            Financial Planner modern untuk mengatur pemasukan, pengeluaran, budget, target tabungan, dompet, dan utang/piutang.
-          </p>
+        <div className="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-8 shadow-2xl">
+          <div className="text-center mb-6">
+            <img
+              src="/logo.jpeg"
+              alt="FinFlow Pro Logo"
+              className="w-16 h-16 mx-auto mb-3 rounded-2xl object-cover shadow-lg"
+            />
+            <h1 className="text-2xl font-extrabold text-slate-900">FinFlow Pro</h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Financial Planner modern untuk mengatur keuangan pribadi Anda.
+            </p>
+          </div>
+
+          {/* Tab Masuk / Daftar */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+                setAuthMessage('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                authMode === 'login'
+                  ? 'bg-white text-teal-700 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError('');
+                setAuthMessage('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                authMode === 'register'
+                  ? 'bg-white text-teal-700 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Daftar Akun
+            </button>
+          </div>
+
+          {authError && (
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600">
+              {authError}
+            </div>
+          )}
+
+          {authMessage && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
+              {authMessage}
+            </div>
+          )}
+
+          <form onSubmit={handleEmailAuth} className="space-y-3">
+            {authMode === 'register' && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  type="text"
+                  placeholder="Masukkan nama Anda"
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
+                  required
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Email</label>
+              <input
+                type="email"
+                placeholder="nama@email.com"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Password</label>
+              <input
+                type="password"
+                placeholder="Minimal 6 karakter"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
+                required
+                minLength={6}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold shadow-md transition cursor-pointer mt-2"
+            >
+              {authLoading
+                ? 'Memproses...'
+                : authMode === 'login'
+                ? 'Masuk'
+                : 'Daftar Sekarang'}
+            </button>
+          </form>
+
+          {/* Pemisah */}
+          <div className="flex items-center gap-3 my-5">
+            <div className="flex-1 h-px bg-slate-200" />
+            <span className="text-[11px] font-semibold text-slate-400">atau</span>
+            <div className="flex-1 h-px bg-slate-200" />
+          </div>
+
           <button
+            type="button"
             onClick={signInWithGoogle}
-            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-teal-600 to-blue-600 text-white font-bold shadow-lg hover:opacity-95 transition cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-blue-600 text-white text-xs font-bold shadow-md hover:opacity-95 transition cursor-pointer"
           >
             Masuk dengan Akun Google
           </button>
@@ -588,7 +750,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* OVERVIEW TAB */}
+        {/* OVERVIEW TAB — Murni untuk melihat ringkasan & alur */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -687,192 +849,194 @@ export default function HomePage() {
               </section>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                <h2 className="text-sm font-extrabold text-slate-900 mb-4">Catat Transaksi Cepat</h2>
-                <form onSubmit={handleAddTransaction} className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setTxType('expense')}
-                      className={`py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                        txType === 'expense' ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      Pengeluaran
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTxType('income')}
-                      className={`py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                        txType === 'income' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      Pemasukan
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={txCategory}
-                      onChange={(e) => setTxCategory(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
-                    >
-                      {(txType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="date"
-                      value={txDate}
-                      onChange={(e) => setTxDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
-                      required
-                    />
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="Keterangan (mis: Makan siang / Gaji)"
-                    value={txDesc}
-                    onChange={(e) => setTxDesc(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Nominal (Rp)"
-                    value={txAmount}
-                    onChange={(e) => setTxAmount(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
-                    required
-                    min={1}
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer"
-                  >
-                    Simpan Transaksi
-                  </button>
-                </form>
-              </section>
-
-              <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-extrabold text-slate-900">Transaksi Terbaru</h2>
-                  <button
-                    onClick={() => setActiveTab('transactions')}
-                    className="text-xs font-bold text-teal-600 hover:underline cursor-pointer"
-                  >
-                    Lihat Semua
-                  </button>
-                </div>
-                {transactions.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-8">
-                    Belum ada transaksi. Mulai catat di samping!
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {transactions.slice(0, 5).map((t) => (
-                      <div key={t.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                              t.type === 'income'
-                                ? 'bg-emerald-100 text-emerald-600'
-                                : 'bg-rose-100 text-rose-500'
-                            }`}
-                          >
-                            {t.type === 'income' ? (
-                              <ArrowDownRight className="w-4 h-4" />
-                            ) : (
-                              <ArrowUpRight className="w-4 h-4" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-800">{t.description || t.category}</p>
-                            <p className="text-[11px] text-slate-400">
-                              {t.category} • {t.date}
-                            </p>
-                          </div>
-                        </div>
-                        <span
-                          className={`text-xs font-extrabold ${
-                            t.type === 'income' ? 'text-emerald-600' : 'text-rose-500'
+            {/* Transaksi Terbaru (Lebar Penuh) */}
+            <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-extrabold text-slate-900">Transaksi Terbaru</h2>
+                <button
+                  onClick={() => setActiveTab('transactions')}
+                  className="text-xs font-bold text-teal-600 hover:underline cursor-pointer"
+                >
+                  Lihat / Catat Transaksi →
+                </button>
+              </div>
+              {transactions.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-8">
+                  Belum ada transaksi. Buka tab <strong>Transaksi</strong> untuk mulai mencatat!
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {transactions.slice(0, 5).map((t) => (
+                    <div key={t.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                            t.type === 'income'
+                              ? 'bg-emerald-100 text-emerald-600'
+                              : 'bg-rose-100 text-rose-500'
                           }`}
                         >
-                          {t.type === 'income' ? '+' : '-'}
-                          {formatRp(Number(t.amount))}
-                        </span>
+                          {t.type === 'income' ? (
+                            <ArrowDownRight className="w-4 h-4" />
+                          ) : (
+                            <ArrowUpRight className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">{t.description || t.category}</p>
+                          <p className="text-[11px] text-slate-400">
+                            {t.category} • {t.date}
+                          </p>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
+                      <span
+                        className={`text-xs font-extrabold ${
+                          t.type === 'income' ? 'text-emerald-600' : 'text-rose-500'
+                        }`}
+                      >
+                        {t.type === 'income' ? '+' : '-'}
+                        {formatRp(Number(t.amount))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
-        {/* TRANSACTIONS TAB */}
+        {/* TRANSACTIONS TAB — Form Catat Transaksi + Riwayat Lengkap */}
         {activeTab === 'transactions' && (
-          <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Semua Riwayat Transaksi</h2>
-              {transactions.length > 0 && (
-                <button
-                  onClick={exportToCSV}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition cursor-pointer"
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 h-fit">
+              <h2 className="text-sm font-extrabold text-slate-900 mb-4">Catat Transaksi Baru</h2>
+              <form onSubmit={handleAddTransaction} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTxType('expense')}
+                    className={`py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                      txType === 'expense' ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Pengeluaran
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTxType('income')}
+                    className={`py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                      txType === 'income' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Pemasukan
+                  </button>
+                </div>
+
+                <select
+                  value={txCategory}
+                  onChange={(e) => setTxCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Export CSV / Excel
+                  {(txType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  type="date"
+                  value={txDate}
+                  onChange={(e) => setTxDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
+                  required
+                />
+
+                <input
+                  type="text"
+                  placeholder="Keterangan (mis: Makan siang / Gaji)"
+                  value={txDesc}
+                  onChange={(e) => setTxDesc(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
+                />
+
+                <input
+                  type="number"
+                  placeholder="Nominal (Rp)"
+                  value={txAmount}
+                  onChange={(e) => setTxAmount(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
+                  required
+                  min={1}
+                />
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  Simpan Transaksi
                 </button>
-              )}
-            </div>
-            {transactions.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">Belum ada transaksi tercatat.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-[11px] text-slate-500">
-                      <th className="py-2 pr-3">Tanggal</th>
-                      <th className="py-2 pr-3">Kategori</th>
-                      <th className="py-2 pr-3">Keterangan</th>
-                      <th className="py-2 pr-3 text-right">Nominal</th>
-                      <th className="py-2 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {transactions.map((t) => (
-                      <tr key={t.id}>
-                        <td className="py-3 pr-3 whitespace-nowrap text-slate-500">{t.date}</td>
-                        <td className="py-3 pr-3 font-medium">{t.category}</td>
-                        <td className="py-3 pr-3 text-slate-600">{t.description || '-'}</td>
-                        <td
-                          className={`py-3 pr-3 text-right font-bold whitespace-nowrap ${
-                            t.type === 'income' ? 'text-emerald-600' : 'text-rose-500'
-                          }`}
-                        >
-                          {t.type === 'income' ? '+' : '-'}
-                          {formatRp(Number(t.amount))}
-                        </td>
-                        <td className="py-3 text-right">
-                          <button
-                            onClick={() => handleDeleteTransaction(t.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 cursor-pointer"
-                            title="Hapus"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              </form>
+            </section>
+
+            <section className="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-extrabold text-slate-900">Semua Riwayat Transaksi</h2>
+                {transactions.length > 0 && (
+                  <button
+                    onClick={exportToCSV}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Export CSV / Excel
+                  </button>
+                )}
               </div>
-            )}
-          </section>
+              {transactions.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-8">Belum ada transaksi tercatat.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-[11px] text-slate-500">
+                        <th className="py-2 pr-3">Tanggal</th>
+                        <th className="py-2 pr-3">Kategori</th>
+                        <th className="py-2 pr-3">Keterangan</th>
+                        <th className="py-2 pr-3 text-right">Nominal</th>
+                        <th className="py-2 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {transactions.map((t) => (
+                        <tr key={t.id}>
+                          <td className="py-3 pr-3 whitespace-nowrap text-slate-500">{t.date}</td>
+                          <td className="py-3 pr-3 font-medium">{t.category}</td>
+                          <td className="py-3 pr-3 text-slate-600">{t.description || '-'}</td>
+                          <td
+                            className={`py-3 pr-3 text-right font-bold whitespace-nowrap ${
+                              t.type === 'income' ? 'text-emerald-600' : 'text-rose-500'
+                            }`}
+                          >
+                            {t.type === 'income' ? '+' : '-'}
+                            {formatRp(Number(t.amount))}
+                          </td>
+                          <td className="py-3 text-right">
+                            <button
+                              onClick={() => handleDeleteTransaction(t.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 cursor-pointer"
+                              title="Hapus"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
         )}
 
         {/* BUDGET TAB */}

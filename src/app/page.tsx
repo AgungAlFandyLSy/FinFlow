@@ -118,12 +118,14 @@ export default function HomePage() {
   // Form states
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
   const [txCategory, setTxCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [txCustomCategory, setTxCustomCategory] = useState('');
   const [txDesc, setTxDesc] = useState('');
   const [txAmount, setTxAmount] = useState('');
   const [txDate, setTxDate] = useState('');
   const [currentMonth, setCurrentMonth] = useState('');
 
   const [budgetCategory, setBudgetCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [budgetCustomCategory, setBudgetCustomCategory] = useState('');
   const [budgetLimit, setBudgetLimit] = useState('');
 
   const [goalTitle, setGoalTitle] = useState('');
@@ -204,6 +206,7 @@ export default function HomePage() {
 
   useEffect(() => {
     setTxCategory(txType === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+    setTxCustomCategory('');
   }, [txType]);
 
   const signInWithGoogle = async () => {
@@ -350,17 +353,21 @@ export default function HomePage() {
   const handleAddTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !txAmount || !txDate) return;
+    const finalCategory =
+      txCategory === 'Lainnya' ? txCustomCategory.trim() || 'Lainnya' : txCategory;
+
     const { error } = await supabase.from('transactions').insert({
       user_id: user.id,
       type: txType,
-      category: txCategory,
-      description: txDesc.trim() || txCategory,
+      category: finalCategory,
+      description: txDesc.trim() || finalCategory,
       amount: Number(txAmount),
       date: txDate,
     });
     if (!error) {
       setTxDesc('');
       setTxAmount('');
+      setTxCustomCategory('');
       fetchAllData();
     }
   };
@@ -394,14 +401,18 @@ export default function HomePage() {
   const handleSaveBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !budgetLimit) return;
+    const finalCategory =
+      budgetCategory === 'Lainnya' ? budgetCustomCategory.trim() || 'Lainnya' : budgetCategory;
+
     const { error } = await supabase
       .from('budgets')
       .upsert(
-        { user_id: user.id, category: budgetCategory, limit_amount: Number(budgetLimit) },
+        { user_id: user.id, category: finalCategory, limit_amount: Number(budgetLimit) },
         { onConflict: 'user_id,category' }
       );
     if (!error) {
       setBudgetLimit('');
+      setBudgetCustomCategory('');
       fetchAllData();
     }
   };
@@ -934,7 +945,10 @@ export default function HomePage() {
 
                 <select
                   value={txCategory}
-                  onChange={(e) => setTxCategory(e.target.value)}
+                  onChange={(e) => {
+                    setTxCategory(e.target.value);
+                    if (e.target.value !== 'Lainnya') setTxCustomCategory('');
+                  }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
                 >
                   {(txType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
@@ -943,6 +957,17 @@ export default function HomePage() {
                     </option>
                   ))}
                 </select>
+
+                {txCategory === 'Lainnya' && (
+                  <input
+                    type="text"
+                    placeholder="Tulis kategori kustom (mis: Laundry, Zakat)"
+                    value={txCustomCategory}
+                    onChange={(e) => setTxCustomCategory(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-teal-50/40 focus:outline-none focus:border-teal-500"
+                    required
+                  />
+                )}
 
                 <input
                   type="date"
@@ -1047,7 +1072,10 @@ export default function HomePage() {
               <form onSubmit={handleSaveBudget} className="space-y-3">
                 <select
                   value={budgetCategory}
-                  onChange={(e) => setBudgetCategory(e.target.value)}
+                  onChange={(e) => {
+                    setBudgetCategory(e.target.value);
+                    if (e.target.value !== 'Lainnya') setBudgetCustomCategory('');
+                  }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
                 >
                   {EXPENSE_CATEGORIES.map((c) => (
@@ -1056,6 +1084,18 @@ export default function HomePage() {
                     </option>
                   ))}
                 </select>
+
+                {budgetCategory === 'Lainnya' && (
+                  <input
+                    type="text"
+                    placeholder="Tulis kategori budget kustom"
+                    value={budgetCustomCategory}
+                    onChange={(e) => setBudgetCustomCategory(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs bg-teal-50/40 focus:outline-none focus:border-teal-500"
+                    required
+                  />
+                )}
+
                 <input
                   type="number"
                   placeholder="Batas Maksimal (Rp)"

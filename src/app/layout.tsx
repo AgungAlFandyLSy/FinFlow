@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   title: "FinFlow Pro – Financial Planner",
   description:
     "Aplikasi pencatat keuangan, budgeting, target tabungan, dompet, dan pengelolaan utang modern.",
+  icons: {
+    icon: "/logo.jpeg",
+    apple: "/logo.jpeg",
+  },
 };
 
 export default function RootLayout({

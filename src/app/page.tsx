@@ -454,9 +454,11 @@ export default function HomePage() {
     return (
       <main className="min-h-screen flex items-center justify-center p-5 bg-gradient-to-br from-slate-900 via-teal-800 to-cyan-600">
         <div className="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-8 shadow-2xl text-center">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-3xl shadow-lg">
-            💰
-          </div>
+          <img
+            src="/logo.jpeg"
+            alt="FinFlow Pro Logo"
+            className="w-16 h-16 mx-auto mb-4 rounded-2xl object-cover shadow-lg"
+          />
           <h1 className="text-2xl font-extrabold text-slate-900">FinFlow Pro</h1>
           <p className="text-sm text-slate-500 mt-2 mb-6">
             Financial Planner modern untuk mengatur pemasukan, pengeluaran, budget, target tabungan, dompet, dan utang/piutang.
@@ -484,9 +486,11 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           {/* Kiri: Logo Aplikasi */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-              F
-            </div>
+            <img
+              src="/logo.jpeg"
+              alt="FinFlow Pro Logo"
+              className="w-9 h-9 rounded-xl object-cover shadow-sm"
+            />
             <div>
               <h1 className="text-base font-extrabold text-slate-900 leading-tight">FinFlow Pro</h1>
               <p className="text-xs text-slate-500">Financial Planner</p>

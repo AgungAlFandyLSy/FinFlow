@@ -20,6 +20,11 @@ import {
   HandCoins,
   CheckCircle2,
   Circle,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 
 type Transaction = {
@@ -96,6 +101,7 @@ const formatRp = (num: number) =>
 export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [publicScreen, setPublicScreen] = useState<'landing' | 'auth'>('landing');
   const [activeTab, setActiveTab] = useState<
     'overview' | 'transactions' | 'budget' | 'goals' | 'wallets' | 'debts'
   >('overview');
@@ -111,6 +117,7 @@ export default function HomePage() {
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -260,6 +267,7 @@ export default function HomePage() {
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setPublicScreen('landing');
     setTransactions([]);
     setBudgets([]);
     setGoals([]);
@@ -388,7 +396,7 @@ export default function HomePage() {
       t.amount,
     ]);
     const csvContent =
-      'data:text/csv;charset=utf-8,' +
+      'data:text/csv;charset=utf-8,\uFEFF' +
       [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const link = document.createElement('a');
     link.setAttribute('href', encodeURI(csvContent));
@@ -505,144 +513,418 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white font-semibold">
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white font-semibold">
         Memuat FinFlow Pro...
       </div>
     );
   }
 
+  // PUBLIC LANDING & DEDICATED AUTH VIEW
   if (!user) {
+    if (publicScreen === 'landing') {
+      return (
+        <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-emerald-900 text-white flex flex-col">
+          {/* Dekorasi cahaya ambient khas FinFlow Pro */}
+          <div className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-300/10 blur-3xl" />
+
+          {/* Topbar */}
+          <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => setPublicScreen('landing')}
+              className="flex items-center gap-3 cursor-pointer text-left"
+            >
+              <img
+                src="/logo.jpeg"
+                alt="FinFlow Pro Logo"
+                className="w-10 h-10 rounded-xl object-cover ring-2 ring-emerald-300/40 shadow-md"
+              />
+              <div>
+                <span className="text-lg font-extrabold tracking-tight block leading-none">
+                  FinFlow Pro
+                </span>
+                <span className="text-[11px] text-emerald-200/80">Personal Financial Planner</span>
+              </div>
+            </button>
+
+            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-200/90">
+              <a href="#fitur" className="hover:text-emerald-300 transition">
+                Fitur Utama
+              </a>
+              <a href="#alur" className="hover:text-emerald-300 transition">
+                Alur Kerja
+              </a>
+              <a href="#keamanan" className="hover:text-emerald-300 transition">
+                Privasi Data
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthMessage('');
+                  setPublicScreen('auth');
+                }}
+                className="px-4 py-2 rounded-xl border border-white/25 bg-white/5 hover:bg-white/15 text-xs font-bold transition cursor-pointer"
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('register');
+                  setAuthError('');
+                  setAuthMessage('');
+                  setPublicScreen('auth');
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-950/40 transition cursor-pointer"
+              >
+                Daftar Gratis
+              </button>
+            </div>
+          </header>
+
+          {/* Hero Section */}
+          <main className="relative z-10 max-w-6xl w-full mx-auto px-5 pt-10 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center flex-1">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
+                <Sparkles className="w-3.5 h-3.5" />
+                Budgeting, Multi-Dompet & Export CSV Terintegrasi
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl font-black tracking-tight leading-[1.08]">
+                Khawatir soal arus kas? <span className="text-emerald-300">Atur sebelum habis.</span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-200/90 max-w-xl leading-relaxed">
+                Pantau pengeluaran bulanan, tetapkan batas kategori kustom, kejar target tabungan,
+                dan catat utang-piutang dalam satu ruang kerja yang tenang dan terukur.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError('');
+                    setAuthMessage('');
+                    setPublicScreen('auth');
+                  }}
+                  className="px-6 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-extrabold shadow-xl shadow-emerald-950/50 transition cursor-pointer"
+                >
+                  Mulai Kelola Keuangan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError('');
+                    setAuthMessage('');
+                    setPublicScreen('auth');
+                  }}
+                  className="px-5 py-3.5 rounded-2xl border border-white/20 hover:bg-white/10 text-sm font-bold transition cursor-pointer"
+                >
+                  Sudah Punya Akun
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-emerald-100/80 pt-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span>Gratis digunakan • Data terpisah per akun dengan Supabase Auth & RLS</span>
+              </div>
+            </div>
+
+            {/* Product Preview Card */}
+            <div className="lg:col-span-6">
+              <div className="rounded-3xl bg-slate-900/85 border border-white/15 p-5 shadow-2xl backdrop-blur-xl">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/logo.jpeg"
+                      alt="FinFlow Pro"
+                      className="w-7 h-7 rounded-lg object-cover"
+                    />
+                    <span className="text-xs font-bold text-white">Ringkasan Periode Aktif</span>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-400/15 text-emerald-300">
+                    Read-Only Overview
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-teal-600/30 to-emerald-500/20 border border-emerald-400/25 flex items-center justify-between">
+                    <div>
+                      <p className="text-[11px] text-emerald-200">Alokasi Siap Pantau</p>
+                      <p className="text-lg font-extrabold text-white">Saldo & Arus Kas Real-Time</p>
+                    </div>
+                    <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950">
+                      Ringkasan
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5 text-left">
+                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
+                      <p className="text-[10px] text-slate-300">Tagihan & Kost</p>
+                      <p className="text-xs font-extrabold text-emerald-300 mt-1">Terkontrol</p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
+                      <p className="text-[10px] text-slate-300">Kategori Kustom</p>
+                      <p className="text-xs font-extrabold text-amber-300 mt-1">Fleksibel</p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
+                      <p className="text-[10px] text-slate-300">Riwayat CSV</p>
+                      <p className="text-xs font-extrabold text-sky-300 mt-1">Siap Export</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          {/* Gelombang bernuansa khas FinFlow Pro (bukan biru YNAB) */}
+          <svg
+            viewBox="0 0 1440 160"
+            className="relative z-0 w-full h-24 sm:h-32 -mb-1"
+            preserveAspectRatio="none"
+          >
+            <path
+              fill="#0f766e"
+              fillOpacity="0.55"
+              d="M0,96L60,85.3C120,75,240,53,360,64C480,75,600,117,720,122.7C840,128,960,96,1080,74.7C1200,53,1320,43,1380,37.3L1440,32L1440,160L0,160Z"
+            />
+            <path
+              fill="#f1f5f9"
+              d="M0,128L80,122.7C160,117,320,107,480,112C640,117,800,139,960,133.3C1120,128,1280,96,1360,80L1440,64L1440,160L0,160Z"
+            />
+          </svg>
+
+          {/* Strip Fitur Singkat */}
+          <section id="fitur" className="bg-slate-100 text-slate-800 py-10 px-5">
+            <div
+              id="alur"
+              className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 text-xs"
+            >
+              <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                <p className="font-extrabold text-slate-900">1. Ringkasan Fokus Baca</p>
+                <p className="text-slate-500 mt-1">
+                  Donut kategori, arus kas bulanan, dan transaksi terbaru tanpa distraksi form.
+                </p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                <p className="font-extrabold text-slate-900">2. Pencatatan & Kategori Kustom</p>
+                <p className="text-slate-500 mt-1">
+                  Kelola transaksi di tab khusus dengan opsi isi kategori sendiri saat memilih Lainnya.
+                </p>
+              </div>
+              <div id="keamanan" className="bg-white p-4 rounded-2xl border border-slate-200">
+                <p className="font-extrabold text-slate-900">3. Dompet, Target & Utang</p>
+                <p className="text-slate-500 mt-1">
+                  Satu dashboard untuk batas budget, progres tabungan, rekening, dan catatan utang.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // DEDICATED LOGIN / REGISTER VIEW (nuansa gelombang teal-slate-emerald)
     return (
-      <main className="min-h-screen flex items-center justify-center p-5 bg-gradient-to-br from-slate-900 via-teal-800 to-cyan-600">
-        <div className="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl p-8 shadow-2xl">
-          <div className="text-center mb-6">
+      <main className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-emerald-900 text-white flex flex-col justify-between">
+        {/* Pola gelombang organik di latar belakang */}
+        <svg
+          viewBox="0 0 1440 900"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-55"
+          preserveAspectRatio="none"
+        >
+          <path
+            fill="#0d9488"
+            fillOpacity="0.28"
+            d="M0,220 C320,80 540,420 900,260 C1150,150 1310,210 1440,140 L1440,900 L0,900 Z"
+          />
+          <path
+            fill="#042f2e"
+            fillOpacity="0.55"
+            d="M0,560 C360,440 660,760 1060,590 C1240,515 1350,560 1440,520 L1440,900 L0,900 Z"
+          />
+        </svg>
+
+        {/* Topbar */}
+        <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setPublicScreen('landing')}
+            className="flex items-center gap-3 cursor-pointer text-left"
+          >
             <img
               src="/logo.jpeg"
               alt="FinFlow Pro Logo"
-              className="w-16 h-16 mx-auto mb-3 rounded-2xl object-cover shadow-lg"
+              className="w-10 h-10 rounded-xl object-cover ring-2 ring-emerald-300/40 shadow-md"
             />
-            <h1 className="text-2xl font-extrabold text-slate-900">FinFlow Pro</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Financial Planner modern untuk mengatur keuangan pribadi Anda.
-            </p>
-          </div>
-
-          {/* Tab Masuk / Daftar */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-5">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-                setAuthMessage('');
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                authMode === 'login'
-                  ? 'bg-white text-teal-700 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError('');
-                setAuthMessage('');
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                authMode === 'register'
-                  ? 'bg-white text-teal-700 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Daftar Akun
-            </button>
-          </div>
-
-          {authError && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600">
-              {authError}
-            </div>
-          )}
-
-          {authMessage && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
-              {authMessage}
-            </div>
-          )}
-
-          <form onSubmit={handleEmailAuth} className="space-y-3">
-            {authMode === 'register' && (
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Nama Lengkap
-                </label>
-                <input
-                  type="text"
-                  placeholder="Masukkan nama Anda"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
-                  required
-                />
-              </div>
-            )}
-
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Email</label>
-              <input
-                type="email"
-                placeholder="nama@email.com"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
-                required
-              />
+              <span className="text-lg font-extrabold tracking-tight block leading-none">
+                FinFlow Pro
+              </span>
+              <span className="text-[11px] text-emerald-200/80">Financial Planner</span>
             </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Password</label>
-              <input
-                type="password"
-                placeholder="Minimal 6 karakter"
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-teal-500"
-                required
-                minLength={6}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold shadow-md transition cursor-pointer mt-2"
-            >
-              {authLoading
-                ? 'Memproses...'
-                : authMode === 'login'
-                ? 'Masuk'
-                : 'Daftar Sekarang'}
-            </button>
-          </form>
-
-          {/* Pemisah */}
-          <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-[11px] font-semibold text-slate-400">atau</span>
-            <div className="flex-1 h-px bg-slate-200" />
-          </div>
+          </button>
 
           <button
             type="button"
-            onClick={signInWithGoogle}
-            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-blue-600 text-white text-xs font-bold shadow-md hover:opacity-95 transition cursor-pointer"
+            onClick={() => setPublicScreen('landing')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
           >
-            Masuk dengan Akun Google
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Beranda
           </button>
+        </header>
+
+        {/* Split Content */}
+        <div className="relative z-10 max-w-5xl w-full mx-auto px-5 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <img
+              src="/logo.jpeg"
+              alt="FinFlow Pro Emblem"
+              className="w-14 h-14 rounded-2xl object-cover ring-2 ring-emerald-300/50 shadow-xl"
+            />
+            <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+              Tidak perlu lagi stres memikirkan uang.
+            </h1>
+            <p className="text-sm text-emerald-100/85 max-w-md leading-relaxed">
+              Masuk untuk melanjutkan catatan transaksi, budgeting bulanan, target tabungan, dan
+              saldo dompet pribadi Anda.
+            </p>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="w-full max-w-md mx-auto bg-white text-slate-800 rounded-3xl p-7 sm:p-8 shadow-2xl">
+              <h2 className="text-2xl font-extrabold text-center text-slate-900">
+                {authMode === 'login' ? 'Log In' : 'Daftar Akun'}
+              </h2>
+              <p className="text-xs text-center text-slate-500 mt-1.5 mb-5">
+                {authMode === 'login' ? (
+                  <>
+                    Belum punya akun?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('register');
+                        setAuthError('');
+                        setAuthMessage('');
+                      }}
+                      className="text-teal-700 font-bold hover:underline cursor-pointer"
+                    >
+                      Daftar sekarang.
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Sudah punya akun?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setAuthError('');
+                        setAuthMessage('');
+                      }}
+                      className="text-teal-700 font-bold hover:underline cursor-pointer"
+                    >
+                      Masuk di sini.
+                    </button>
+                  </>
+                )}
+              </p>
+
+              {authError && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600">
+                  {authError}
+                </div>
+              )}
+
+              {authMessage && (
+                <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
+                  {authMessage}
+                </div>
+              )}
+
+              <form onSubmit={handleEmailAuth} className="space-y-3">
+                {authMode === 'register' && (
+                  <input
+                    type="text"
+                    placeholder="Nama Lengkap"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
+                    required
+                  />
+                )}
+
+                <input
+                  type="email"
+                  placeholder="Email address"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
+                  required
+                />
+
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Password (min. 6 karakter)"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
+                    required
+                    minLength={6}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    title={showPassword ? 'Sembunyikan' : 'Tampilkan'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-md transition cursor-pointer mt-1"
+                >
+                  {authLoading
+                    ? 'Memproses...'
+                    : authMode === 'login'
+                    ? 'Log In'
+                    : 'Buat Akun'}
+                </button>
+              </form>
+
+              <div className="flex items-center gap-3 my-4">
+                <div className="flex-1 h-px bg-slate-200" />
+                <span className="text-[11px] font-semibold text-slate-400">atau</span>
+                <div className="flex-1 h-px bg-slate-200" />
+              </div>
+
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition cursor-pointer"
+              >
+                Lanjutkan dengan Google
+              </button>
+            </div>
+          </div>
         </div>
+
+        <footer className="relative z-10 text-center text-[11px] text-emerald-100/65 pb-6 px-4">
+          FinFlow Pro • Supabase Auth & Row Level Security
+        </footer>
       </main>
     );
   }
@@ -761,7 +1043,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* OVERVIEW TAB — Murni untuk melihat ringkasan & alur */}
+        {/* OVERVIEW TAB */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -860,7 +1142,6 @@ export default function HomePage() {
               </section>
             </div>
 
-            {/* Transaksi Terbaru (Lebar Penuh) */}
             <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-extrabold text-slate-900">Transaksi Terbaru</h2>
@@ -916,7 +1197,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* TRANSACTIONS TAB — Form Catat Transaksi + Riwayat Lengkap */}
+        {/* TRANSACTIONS TAB */}
         {activeTab === 'transactions' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 h-fit">

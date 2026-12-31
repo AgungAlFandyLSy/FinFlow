@@ -141,7 +141,11 @@ export default function HomePage() {
       supabase.from('budgets').select('*').order('category', { ascending: true }),
       supabase.from('goals').select('*').order('created_at', { ascending: false }),
       supabase.from('wallets').select('*').order('created_at', { ascending: false }),
-      supabase.from('debts').select('*').order('is_paid', { ascending: true }).order('created_at', { ascending: false }),
+      supabase
+        .from('debts')
+        .select('*')
+        .order('is_paid', { ascending: true })
+        .order('created_at', { ascending: false }),
     ]);
 
     if (txRes.data) setTransactions(txRes.data);
@@ -239,7 +243,10 @@ export default function HomePage() {
   );
 
   const totalUnpaidDebt = useMemo(
-    () => debts.filter((d) => d.type === 'debt' && !d.is_paid).reduce((acc, d) => acc + Number(d.amount), 0),
+    () =>
+      debts
+        .filter((d) => d.type === 'debt' && !d.is_paid)
+        .reduce((acc, d) => acc + Number(d.amount), 0),
     [debts]
   );
   const totalUnpaidReceivable = useMemo(
@@ -465,27 +472,55 @@ export default function HomePage() {
     );
   }
 
+  const avatarUrl =
+    user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+  const displayName =
+    user.user_metadata?.full_name || user.email || 'Pengguna';
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 pb-12">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+          {/* Kiri: Logo Aplikasi */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
               F
             </div>
             <div>
               <h1 className="text-base font-extrabold text-slate-900 leading-tight">FinFlow Pro</h1>
-              <p className="text-xs text-slate-500">{user.user_metadata?.full_name || user.email}</p>
+              <p className="text-xs text-slate-500">Financial Planner</p>
             </div>
           </div>
-          <button
-            onClick={signOut}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Keluar
-          </button>
+
+          {/* Kanan: Foto Profil Google + Nama + Tombol Keluar */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-1 pr-3 border border-slate-200">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  className="w-7 h-7 rounded-full object-cover border border-white shadow-sm"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-teal-600 flex items-center justify-center text-xs font-bold text-white">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span className="hidden sm:inline text-xs font-bold text-slate-700">
+                {displayName}
+              </span>
+            </div>
+
+            <button
+              onClick={signOut}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Keluar
+            </button>
+          </div>
         </div>
 
         {/* Navigation Tabs */}
@@ -1208,7 +1243,11 @@ export default function HomePage() {
                             )}
                           </button>
                           <div>
-                            <p className={`text-xs font-bold ${d.is_paid ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                            <p
+                              className={`text-xs font-bold ${
+                                d.is_paid ? 'line-through text-slate-400' : 'text-slate-900'
+                              }`}
+                            >
                               {d.person_name}{' '}
                               <span
                                 className={`ml-1 text-[10px] px-1.5 py-0.5 rounded font-bold ${

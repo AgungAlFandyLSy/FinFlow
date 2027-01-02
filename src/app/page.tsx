@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { User } from '@supabase/supabase-js';
+import { Footer } from '../components/Footer';
 import {
   Wallet,
   TrendingUp,
@@ -524,11 +525,9 @@ export default function HomePage() {
     if (publicScreen === 'landing') {
       return (
         <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-emerald-900 text-white flex flex-col">
-          {/* Dekorasi cahaya ambient khas FinFlow Pro */}
           <div className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl" />
           <div className="pointer-events-none absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-300/10 blur-3xl" />
 
-          {/* Topbar */}
           <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between gap-4">
             <button
               type="button"
@@ -588,7 +587,6 @@ export default function HomePage() {
             </div>
           </header>
 
-          {/* Hero Section */}
           <main className="relative z-10 max-w-6xl w-full mx-auto px-5 pt-10 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center flex-1">
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
@@ -638,7 +636,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Product Preview Card */}
             <div className="lg:col-span-6">
               <div className="rounded-3xl bg-slate-900/85 border border-white/15 p-5 shadow-2xl backdrop-blur-xl">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
@@ -685,7 +682,6 @@ export default function HomePage() {
             </div>
           </main>
 
-          {/* Gelombang bernuansa khas FinFlow Pro (bukan biru YNAB) */}
           <svg
             viewBox="0 0 1440 160"
             className="relative z-0 w-full h-24 sm:h-32 -mb-1"
@@ -702,7 +698,6 @@ export default function HomePage() {
             />
           </svg>
 
-          {/* Strip Fitur Singkat */}
           <section id="fitur" className="bg-slate-100 text-slate-800 py-10 px-5">
             <div
               id="alur"
@@ -728,14 +723,15 @@ export default function HomePage() {
               </div>
             </div>
           </section>
+
+          <Footer variant="light" startYear={2026} brandName="FinFlow Pro" />
         </div>
       );
     }
 
-    // DEDICATED LOGIN / REGISTER VIEW (nuansa gelombang teal-slate-emerald)
+    // DEDICATED LOGIN / REGISTER VIEW
     return (
       <main className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-emerald-900 text-white flex flex-col justify-between">
-        {/* Pola gelombang organik di latar belakang */}
         <svg
           viewBox="0 0 1440 900"
           className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-55"
@@ -753,7 +749,6 @@ export default function HomePage() {
           />
         </svg>
 
-        {/* Topbar */}
         <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between">
           <button
             type="button"
@@ -783,7 +778,6 @@ export default function HomePage() {
           </button>
         </header>
 
-        {/* Split Content */}
         <div className="relative z-10 max-w-5xl w-full mx-auto px-5 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-4">
             <img
@@ -922,9 +916,12 @@ export default function HomePage() {
           </div>
         </div>
 
-        <footer className="relative z-10 text-center text-[11px] text-emerald-100/65 pb-6 px-4">
-          FinFlow Pro • Supabase Auth & Row Level Security
-        </footer>
+        <Footer
+          variant="dark"
+          startYear={2026}
+          brandName="FinFlow Pro"
+          showSecurityNote
+        />
       </main>
     );
   }
@@ -935,11 +932,10 @@ export default function HomePage() {
     user.user_metadata?.full_name || user.email || 'Pengguna';
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 pb-12">
+    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-          {/* Kiri: Logo Aplikasi */}
           <div className="flex items-center gap-3">
             <img
               src="/logo.jpeg"
@@ -952,7 +948,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Kanan: Foto Profil Google + Nama + Tombol Keluar */}
           <div className="flex items-center gap-2.5">
             <div className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-1 pr-3 border border-slate-200">
               {avatarUrl ? (
@@ -1012,7 +1007,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+      <main className="max-w-5xl w-full mx-auto px-4 pt-6 flex-1 space-y-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="rounded-2xl p-5 text-white bg-gradient-to-br from-teal-700 via-sky-600 to-indigo-600 shadow-md">
@@ -1778,6 +1773,13 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      <Footer
+        variant="light"
+        startYear={2026}
+        brandName="FinFlow Pro"
+        showSecurityNote
+      />
     </div>
   );
 }

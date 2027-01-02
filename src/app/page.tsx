@@ -918,7 +918,7 @@ export default function HomePage() {
 
         <Footer
           variant="dark"
-          startYear={2026}
+          
           brandName="FinFlow Pro"
           showSecurityNote
         />

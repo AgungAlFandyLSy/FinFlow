@@ -4,6 +4,11 @@ import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { Footer } from '../components/Footer';
+import { InstallAppButton } from '../components/InstallAppButton';
+import {
+  PasswordStrengthFields,
+  checkPasswordRules,
+} from '../components/PasswordStrengthFields';
 import {
   Wallet,
   TrendingUp,
@@ -26,6 +31,7 @@ import {
   EyeOff,
   ShieldCheck,
   Sparkles,
+  KeyRound,
 } from 'lucide-react';
 
 type Transaction = {
@@ -113,15 +119,23 @@ export default function HomePage() {
   const [wallets, setWallets] = useState<WalletItem[]>([]);
   const [debts, setDebts] = useState<DebtItem[]>([]);
 
-  // Auth states (Email & Password)
+  // Auth states (Email & Password + OTP Gmail)
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [awaitingOtp, setAwaitingOtp] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+
+  const passwordRules = useMemo(
+    () => checkPasswordRules(authPassword, authConfirmPassword),
+    [authPassword, authConfirmPassword]
+  );
 
   // Form states
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
@@ -232,12 +246,17 @@ export default function HomePage() {
 
     try {
       if (authMode === 'register') {
+        if (!passwordRules.isValid) {
+          setAuthError('Kata sandi belum memenuhi semua syarat keamanan atau belum sama.');
+          return;
+        }
+        const normalizedEmail = authEmail.trim().toLowerCase();
         const { data, error } = await supabase.auth.signUp({
-          email: authEmail,
+          email: normalizedEmail,
           password: authPassword,
           options: {
             data: {
-              full_name: authName.trim() || authEmail.split('@')[0],
+              full_name: authName.trim() || normalizedEmail.split('@')[0],
             },
           },
         });
@@ -246,19 +265,74 @@ export default function HomePage() {
         } else if (data.session) {
           setUser(data.session.user);
         } else {
-          setAuthMessage('Pendaftaran berhasil! Silakan cek email untuk verifikasi, lalu masuk.');
-          setAuthMode('login');
+          setAwaitingOtp(true);
+          setOtpCode('');
+          setAuthMessage(
+            `Kode verifikasi 6 digit telah dikirim ke ${normalizedEmail}. Cek Inbox atau folder Spam Gmail Anda.`
+          );
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: authEmail,
+          email: authEmail.trim().toLowerCase(),
           password: authPassword,
         });
         if (error) {
-          setAuthError('Email atau password salah. Pastikan akun sudah terdaftar.');
+          setAuthError('Email atau password salah. Pastikan akun sudah diverifikasi.');
         } else if (data.session?.user) {
           setUser(data.session.user);
         }
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifySignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    setAuthLoading(true);
+
+    try {
+      const normalizedEmail = authEmail.trim().toLowerCase();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: otpCode.trim(),
+        type: 'signup',
+      });
+      if (error) {
+        setAuthError('Kode verifikasi salah atau kedaluwarsa: ' + error.message);
+        return;
+      }
+      setAwaitingOtp(false);
+      setOtpCode('');
+      setAuthPassword('');
+      setAuthConfirmPassword('');
+      if (data.session?.user) {
+        setUser(data.session.user);
+      } else {
+        setAuthMessage('Verifikasi berhasil! Silakan masuk dengan email dan kata sandi Anda.');
+        setAuthMode('login');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setAuthError('');
+    setAuthMessage('');
+    setAuthLoading(true);
+    try {
+      const normalizedEmail = authEmail.trim().toLowerCase();
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: normalizedEmail,
+      });
+      if (error) {
+        setAuthError('Gagal mengirim ulang kode: ' + error.message);
+      } else {
+        setAuthMessage(`Kode verifikasi baru telah dikirim ke ${normalizedEmail}.`);
       }
     } finally {
       setAuthLoading(false);
@@ -269,6 +343,8 @@ export default function HomePage() {
     await supabase.auth.signOut();
     setUser(null);
     setPublicScreen('landing');
+    setAwaitingOtp(false);
+    setOtpCode('');
     setTransactions([]);
     setBudgets([]);
     setGoals([]);
@@ -560,10 +636,12 @@ export default function HomePage() {
             </nav>
 
             <div className="flex items-center gap-2.5">
+              <InstallAppButton />
               <button
                 type="button"
                 onClick={() => {
                   setAuthMode('login');
+                  setAwaitingOtp(false);
                   setAuthError('');
                   setAuthMessage('');
                   setPublicScreen('auth');
@@ -576,6 +654,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => {
                   setAuthMode('register');
+                  setAwaitingOtp(false);
                   setAuthError('');
                   setAuthMessage('');
                   setPublicScreen('auth');
@@ -608,6 +687,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setAuthMode('register');
+                    setAwaitingOtp(false);
                     setAuthError('');
                     setAuthMessage('');
                     setPublicScreen('auth');
@@ -620,6 +700,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setAuthMode('login');
+                    setAwaitingOtp(false);
                     setAuthError('');
                     setAuthMessage('');
                     setPublicScreen('auth');
@@ -724,7 +805,7 @@ export default function HomePage() {
             </div>
           </section>
 
-          <Footer variant="light"  brandName="FinFlow Pro" />
+          <Footer variant="light" brandName="FinFlow Pro" />
         </div>
       );
     }
@@ -749,7 +830,7 @@ export default function HomePage() {
           />
         </svg>
 
-        <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between">
+        <header className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setPublicScreen('landing')}
@@ -768,14 +849,17 @@ export default function HomePage() {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setPublicScreen('landing')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Kembali ke Beranda
-          </button>
+          <div className="flex items-center gap-2">
+            <InstallAppButton />
+            <button
+              type="button"
+              onClick={() => setPublicScreen('landing')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Kembali ke Beranda
+            </button>
+          </div>
         </header>
 
         <div className="relative z-10 max-w-5xl w-full mx-auto px-5 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -797,16 +881,25 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <div className="w-full max-w-md mx-auto bg-white text-slate-800 rounded-3xl p-7 sm:p-8 shadow-2xl">
               <h2 className="text-2xl font-extrabold text-center text-slate-900">
-                {authMode === 'login' ? 'Log In' : 'Daftar Akun'}
+                {awaitingOtp
+                  ? 'Verifikasi Gmail'
+                  : authMode === 'login'
+                  ? 'Log In'
+                  : 'Daftar Akun'}
               </h2>
               <p className="text-xs text-center text-slate-500 mt-1.5 mb-5">
-                {authMode === 'login' ? (
+                {awaitingOtp ? (
+                  <>
+                    Kode dikirim ke <span className="font-bold text-slate-700">{authEmail}</span>
+                  </>
+                ) : authMode === 'login' ? (
                   <>
                     Belum punya akun?{' '}
                     <button
                       type="button"
                       onClick={() => {
                         setAuthMode('register');
+                        setAwaitingOtp(false);
                         setAuthError('');
                         setAuthMessage('');
                       }}
@@ -822,6 +915,7 @@ export default function HomePage() {
                       type="button"
                       onClick={() => {
                         setAuthMode('login');
+                        setAwaitingOtp(false);
                         setAuthError('');
                         setAuthMessage('');
                       }}
@@ -845,59 +939,119 @@ export default function HomePage() {
                 </div>
               )}
 
-              <form onSubmit={handleEmailAuth} className="space-y-3">
-                {authMode === 'register' && (
+              {awaitingOtp ? (
+                <form onSubmit={handleVerifySignupOtp} className="space-y-3">
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-teal-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={8}
+                      placeholder="Masukkan kode verifikasi (6 digit)"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-300 text-sm font-bold tracking-[0.25em] text-center bg-slate-50 focus:outline-none focus:border-teal-600"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={authLoading || otpCode.trim().length < 6}
+                    className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
+                  >
+                    {authLoading ? 'Memverifikasi...' : 'Verifikasi & Aktifkan Akun'}
+                  </button>
+
+                  <div className="flex items-center justify-between pt-1 text-[11px]">
+                    <button
+                      type="button"
+                      disabled={authLoading}
+                      onClick={handleResendOtp}
+                      className="text-teal-700 font-bold hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      Kirim ulang kode
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAwaitingOtp(false);
+                        setOtpCode('');
+                        setAuthError('');
+                      }}
+                      className="text-slate-500 font-semibold hover:underline cursor-pointer"
+                    >
+                      Ubah email / daftar ulang
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleEmailAuth} className="space-y-3">
+                  {authMode === 'register' && (
+                    <input
+                      type="text"
+                      placeholder="Nama Lengkap"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
+                      required
+                    />
+                  )}
+
                   <input
-                    type="text"
-                    placeholder="Nama Lengkap"
-                    value={authName}
-                    onChange={(e) => setAuthName(e.target.value)}
+                    type="email"
+                    placeholder="Email address (Gmail)"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
                     required
                   />
-                )}
 
-                <input
-                  type="email"
-                  placeholder="Email address"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
-                  required
-                />
+                  {authMode === 'register' ? (
+                    <PasswordStrengthFields
+                      password={authPassword}
+                      confirmPassword={authConfirmPassword}
+                      onPasswordChange={setAuthPassword}
+                      onConfirmPasswordChange={setAuthConfirmPassword}
+                    />
+                  ) : (
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Password"
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        title={showPassword ? 'Sembunyikan' : 'Tampilkan'}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  )}
 
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Password (min. 6 karakter)"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-xs bg-slate-50 focus:outline-none focus:border-teal-600"
-                    required
-                    minLength={6}
-                  />
                   <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    title={showPassword ? 'Sembunyikan' : 'Tampilkan'}
+                    type="submit"
+                    disabled={authLoading || (authMode === 'register' && !passwordRules.isValid)}
+                    className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-xs font-extrabold shadow-md transition cursor-pointer mt-1"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {authLoading
+                      ? 'Memproses...'
+                      : authMode === 'login'
+                      ? 'Log In'
+                      : 'Daftar & Kirim Kode Verifikasi'}
                   </button>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-md transition cursor-pointer mt-1"
-                >
-                  {authLoading
-                    ? 'Memproses...'
-                    : authMode === 'login'
-                    ? 'Log In'
-                    : 'Buat Akun'}
-                </button>
-              </form>
+                </form>
+              )}
 
               <div className="flex items-center gap-3 my-4">
                 <div className="flex-1 h-px bg-slate-200" />
@@ -916,12 +1070,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <Footer
-          variant="dark"
-          
-          brandName="FinFlow Pro"
-          showSecurityNote
-        />
+        <Footer variant="dark" brandName="FinFlow Pro" showSecurityNote />
       </main>
     );
   }
@@ -949,6 +1098,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <InstallAppButton />
             <div className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-1 pr-3 border border-slate-200">
               {avatarUrl ? (
                 <img
@@ -1773,13 +1923,7 @@ export default function HomePage() {
           </div>
         )}
       </main>
-
-      <Footer
-        variant="light"
-        
-        brandName="FinFlow Pro"
-        showSecurityNote
-      />
+      <Footer variant="light" brandName="FinFlow Pro" showSecurityNote />
     </div>
   );
 }

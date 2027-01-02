@@ -724,7 +724,7 @@ export default function HomePage() {
             </div>
           </section>
 
-          <Footer variant="light" startYear={2026} brandName="FinFlow Pro" />
+          <Footer variant="light"  brandName="FinFlow Pro" />
         </div>
       );
     }
@@ -1776,7 +1776,7 @@ export default function HomePage() {
 
       <Footer
         variant="light"
-        startYear={2026}
+        
         brandName="FinFlow Pro"
         showSecurityNote
       />
